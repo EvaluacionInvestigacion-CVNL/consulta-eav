@@ -374,7 +374,8 @@ export async function init() {
     applyCatalog(catalog)
     loadConversations()
     window.addEventListener('popstate', onPopState)
-    if (await applyUrl(location.search)) await runCurrentQuery()
+    if (await applyUrl(location.search))
+      await runCurrentQuery({ fromUrl: true })
   } catch (e) {
     state.error = 'Error conectando al servidor'
     console.error(e)
@@ -450,7 +451,11 @@ function buildBody() {
   }
 }
 
-export async function runCurrentQuery() {
+// `fromUrl`: la consulta salió de la URL (al abrir un link o con Atrás). Si la
+// URL traía algo de más (un filtro mal formado, `g=answer`), la versión limpia
+// reemplaza esa entrada: agregar otra cortaría el historial hacia adelante y
+// el siguiente Atrás volvería a caer en la misma URL.
+export async function runCurrentQuery({ fromUrl = false } = {}) {
   if (!state.questionId) return
   state.loading = true
   state.error = null
@@ -458,7 +463,8 @@ export async function runCurrentQuery() {
     state.lastResult = await api.runQuery(buildBody())
     state.resultVersion++
     const url = queryToUrl()
-    if (url !== location.search) history.pushState(null, '', url)
+    if (url !== location.search)
+      history[fromUrl ? 'replaceState' : 'pushState'](null, '', url)
   } catch (e) {
     state.lastResult = null
     state.error = e.message
@@ -468,17 +474,53 @@ export async function runCurrentQuery() {
 }
 
 // ── Consulta en la URL ──────────────────────────────────────────────────────
-// La consulta manual vive en el query string (?w=…&q=…&g=…&f=…&io=0): un
+// La consulta manual vive en el query string (?w=…&q=…&g=…&f=…&fq=…&io=0): un
 // resultado se comparte con un link y el botón Atrás regresa a la anterior.
 
+const FILTER_PARAM = { attribute: 'f', question: 'fq' }
+
+function filterParam(filter) {
+  const kind = 'attribute' in filter ? 'attribute' : 'question'
+  const v = filter.value
+  const isRange = v && typeof v === 'object' && !Array.isArray(v)
+  const value = isRange
+    ? `${v.min ?? ''}..${v.max ?? ''}`
+    : [v].flat().join(',')
+  return `${FILTER_PARAM[kind]}=${encodeURIComponent(filter[kind])}:${value}`
+}
+
+// Lo inverso de filterParam; null si el parámetro no tiene forma de filtro.
+function parseFilterParam(kind, raw) {
+  const m = /^(\w+):(.+)$/.exec(raw)
+  if (!m) return null
+  const [, key, body] = m
+  const num = (s) => (s === '' ? null : Number(s))
+  if (body.includes('..')) {
+    const [min, max] = body.split('..').map(num)
+    if ([min, max].some((x) => Number.isNaN(x)) || (min == null && max == null))
+      return null
+    const range = {}
+    if (min != null) range.min = min
+    if (max != null) range.max = max
+    return { [kind]: key, value: range }
+  }
+  const codes = body.split(',').map(num)
+  if (codes.some((x) => x == null || Number.isNaN(x))) return null
+  return { [kind]: key, value: codes }
+}
+
 function queryParams({ w, q, g, f, io }) {
-  const p = new URLSearchParams()
-  if (w) p.set('w', w)
-  if (q) p.set('q', q)
-  if (g && g !== 'answer') p.set('g', g)
-  if (f?.length) p.set('f', JSON.stringify(f))
-  if (io === false) p.set('io', '0')
-  return `?${p}`
+  const parts = []
+  if (w) parts.push(`w=${encodeURIComponent(w)}`)
+  if (q) parts.push(`q=${encodeURIComponent(q)}`)
+  if (g && g !== 'answer') parts.push(`g=${encodeURIComponent(g)}`)
+  // Atributos primero, como los devuelve applyUrl: así la URL de una consulta
+  // es una sola y releerla no agrega otra entrada al historial.
+  const byKind = (x) => ('attribute' in x ? 0 : 1)
+  const sorted = [...(f || [])].sort((a, b) => byKind(a) - byKind(b))
+  for (const filter of sorted) parts.push(filterParam(filter))
+  if (io === false) parts.push('io=0')
+  return `?${parts.join('&')}`
 }
 
 function queryToUrl() {
@@ -527,16 +569,13 @@ async function applyUrl(search) {
     state.error = `La pregunta ${q} no existe en ${state.waveId}.`
     return false
   }
-  let filters = []
-  try {
-    filters = JSON.parse(p.get('f') || '[]')
-  } catch {
-    filters = []
-  }
+  const filters = Object.entries(FILTER_PARAM).flatMap(([kind, name]) =>
+    p.getAll(name).map((raw) => parseFilterParam(kind, raw)),
+  )
   state.queryMode = 'manual'
   state.questionId = q
   state.groupBy = p.get('g') || 'answer'
-  state.filters = Array.isArray(filters) ? filters : []
+  state.filters = filters.filter(Boolean)
   state.initialOnly = p.get('io') !== '0'
   return true
 }
@@ -545,7 +584,7 @@ async function applyUrl(search) {
 // atenuado (`loading`) hasta que llega el nuevo.
 async function navigateToUrl(search) {
   state.loading = true
-  if (await applyUrl(search)) return runCurrentQuery()
+  if (await applyUrl(search)) return runCurrentQuery({ fromUrl: true })
   state.loading = false
   if (!new URLSearchParams(search).get('q')) {
     state.questionId = ''
