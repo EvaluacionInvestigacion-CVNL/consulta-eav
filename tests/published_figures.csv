@@ -17136,7 +17136,7 @@ wave_id,question_id,filters,group_by,option_id,group_value,initial_only,expected
 2019,v17,[],year,2,2019,TRUE,3.1,0.1,Asi Vamos 2019 p.11 Servicio medico con el que cuenta: Seguro medico privado (vista Año)
 2019,v17,[],year,5,2019,TRUE,2.1,0.1,Asi Vamos 2019 p.11 Servicio medico con el que cuenta: ISSSTE Federal (vista Año)
 2019,v17,[],year,4,2019,TRUE,1.5,0.1,Asi Vamos 2019 p.11 Servicio medico con el que cuenta: ISSSTE Estatal (vista Año)
-2019,v17,[],year,servicios_2019,2019,TRUE,0.7,0.1,Asi Vamos 2019 p.11 Servicio medico con el que cuenta: Servicios medicos UANL (vista Año)
+2019,v17,[],year,9,2019,TRUE,0.7,0.1,Asi Vamos 2019 p.11 Servicio medico con el que cuenta: Servicios medicos UANL (vista Año)
 2019,v17,[],year,naval_militar_pemex_2021_2023,2019,TRUE,0.6,0.1,"Asi Vamos 2019 p.11 Servicio medico con el que cuenta: Hospital naval, militar o Pemex (vista Año)"
 2019,v17,[],year,otro,2019,TRUE,1.6,0.1,Asi Vamos 2019 p.11 Servicio medico con el que cuenta: Otra (vista Año)
 2021,cp6_1_1,[],year,0,2021,TRUE,2.5,0.1,Revista CVNL 2021 p.2 Escolaridad: Total ninguno (vista Año)
