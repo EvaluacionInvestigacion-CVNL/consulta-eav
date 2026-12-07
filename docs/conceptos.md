@@ -10,7 +10,7 @@ agrupa las preguntas equivalentes a través de las olas, de modo que
   `options.concept_option_id` mapea la opción de cada ola a la canónica, para que
   códigos recodificados se alineen entre años.
 - **Estado actual:** 311 conceptos (235 categóricos, 76 numéricos), 1,397 opciones
-  canónicas, olas 2021–2025.
+  canónicas, olas 2016–2025.
 
 ## Todo se declara a mano, en dos archivos
 

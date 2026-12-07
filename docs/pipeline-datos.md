@@ -16,20 +16,21 @@ data/
 │   ├── Cuestionario <año>.xlsx    instrumento: preguntas, códigos y etiquetas
 │   └── EAV <año>.xlsx             exportación cruda del levantamiento
 ├── waves/<año>/      ← ya en esquema EAV (insumo de build_db.py)
-│   ├── 2021-2024: los 5 CSV que produce el ETL
+│   ├── 2016-2019, 2021-2024: los 5 CSV que produce el ETL
 │   └── 2025: encuesta.duckdb (BD original de una ola, queda INTACTA)
 └── encuesta_multianual.duckdb     ← SALIDA: la BD que lee la app
 ```
 
-`source/` es **aguas arriba** de `waves/`: el ETL `encuesta-asi-vamos-etl` (repo
-hermano) lee el cuestionario y el EAV de un año y escribe los 5 CSV de esa ola.
+`source/` es **aguas arriba** de `waves/`: el ETL lee el cuestionario y el EAV de
+un año y escribe los 5 CSV de esa ola. Para 2021–2024 es `encuesta-asi-vamos-etl`
+(repo hermano); para 2016–2019, los ETL autocontenidos de `drafts/etl<año>/`
+(sin versionar), cada uno con su `decisiones.md`.
 Este repo no corre ese ETL — sólo consume `waves/`. La única excepción es
 `db/overlays/build_option_fixes.py`, que lee el cuestionario para recuperar
 etiquetas de opción faltantes (Capa B, abajo).
 
-> `source/2019/` existe pero **no hay** `waves/2019/`: la materia prima está
-> guardada, la ola no está cargada. `source/2025/` no existe: esa ola no vino del
-> ETL sino de la BD original.
+> 2016–2018 traen el EAV partido en *Percepción* y *Hogares*. `source/2025/` no
+> existe: esa ola no vino del ETL sino de la BD original. No hay ola 2020.
 
 ## Fuentes por ola
 
@@ -40,6 +41,10 @@ etiquetas de opción faltantes (Capa B, abajo).
 | 2023 | `data/waves/2023/*.csv`                | `data/source/2023/*.xlsx` |
 | 2022 | `data/waves/2022/*.csv`                | `data/source/2022/*.xlsx` |
 | 2021 | `data/waves/2021/*.csv`                | `data/source/2021/*.xlsx` |
+| 2019 | `data/waves/2019/*.csv`                | `data/source/2019/*.xlsx` |
+| 2018 | `data/waves/2018/*.csv`                | `data/source/2018/*.xlsx` |
+| 2017 | `data/waves/2017/*.csv`                | `data/source/2017/*.xlsx` |
+| 2016 | `data/waves/2016/*.csv`                | `data/source/2016/*.xlsx` |
 
 Cada ola aporta 5 CSVs (`responses`, `questions`, `options`,
 `respondent_attributes`, `answers`), producidos por el ETL externo que convierte
@@ -53,7 +58,7 @@ Idempotente: **borra y reconstruye** la BD desde cero en cada corrida
 1. **`_run_schema`** — ejecuta `db/schema.sql` (DDL multi-año).
 2. **`load_wave_2025`** — `ATTACH` de la BD original (solo lectura) e inserta la
    ola 2025 con su `wave_id`. La original nunca se modifica.
-3. **`load_wave_csv`** × 2024/2023/2022/2021 — inserta cada ola desde sus CSVs.
+3. **`load_wave_csv`** × 2024…2021, 2019…2016 — inserta cada ola desde sus CSVs.
 4. **`apply_question_fixes`** — overlay de reparación de `questions` (ver abajo).
 5. **`apply_option_fixes`** — overlay Capa B (ver abajo).
 6. **`apply_question_type_fixes`** — overlay de re-tipado (ver abajo).

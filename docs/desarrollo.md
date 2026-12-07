@@ -51,6 +51,9 @@ export GEMINI_API_KEY=key   # sin esto, la app corre en modo manual
 ## Feature flags
 
 Se prenden con `FEATURES=a,b` en `.env` (local) o en el dashboard de Render.
+Son temporales: esconden trabajo terminado pero no entregado. Cada uno vive en
+`KNOWN_FEATURES` (`backend/config.py`) y cada uso es un `if feature("x")` /
+`v-if="hasFeature('x')"` buscable; quitarlo es borrar las dos cosas.
 
 ## Tests
 
@@ -73,9 +76,9 @@ Lint de Python con [ruff](https://docs.astral.sh/ruff/), sólo errores reales
 máquina limpia:
 
 - **frontend** — `npm ci`, `npm run format:check`, `npm run build`.
-- **backend** — dos veces, con `FEATURES` vacío y con `olas_2016_2019`:
-  `ruff check`, `python db/build_db.py` (la BD no se versiona) y `pytest`.
-- **published** — en paralelo, sólo sin flags (la config de producción):
+- **backend** — `ruff check`, `python db/build_db.py` (la BD no se versiona) y
+  `pytest`.
+- **published** — en paralelo, sin flags (la config de producción):
   `python db/build_db.py` y `pytest -m published`. Es el que detecta cuando un
   cambio de datos (olas, overlays, conceptos) mueve una cifra publicada; tarda
   unos minutos y es el que más retrasa el deploy.
@@ -157,12 +160,11 @@ eav-queries/
 ├── db/
 │   ├── schema.sql       # DDL multi-año
 │   ├── build_db.py      # Construye la BD (olas + overlays + conceptos, sin CSVs intermedios)
-│   ├── waves/{2021..2024}/  # CSVs por ola (del ETL)
 │   ├── concepts/        # equivalencias entre olas (a mano) + bootstrap_pairs.py
 │   └── overlays/        # correcciones al catálogo crudo (a mano)
 ├── data/
 │   ├── source/<año>/                # materia prima del ETL (Cuestionario + EAV .xlsx)
-│   ├── waves/<año>/                 # insumos por ola (CSV del ETL; 2025 = BD original intacta)
+│   ├── waves/<año>/                 # insumos por ola (CSV del ETL, 2016–2024; 2025 = BD original intacta)
 │   └── encuesta_multianual.duckdb   # BD multi-año que lee la app (build_db.py)
 ├── docs/                # Documentación
 ├── tests/               # Suite pytest

@@ -1,6 +1,6 @@
 # Encuesta NL — Survey Query Builder
 
-A query tool over the *Así Vamos* / Consejo Nuevo León survey: ~15,400 respondents, 1.1M answers, 309 questions. It lets non-technical users build cross-tabulations, weight results to the population, and export them — without writing SQL. An optional natural-language mode maps plain Spanish onto the same validated query layer.
+A query tool over the *Así Vamos* / Consejo Nuevo León survey, nine waves 2016–2025: ~108,000 people, 7.8M answers, ~2,600 questions. It lets non-technical users build cross-tabulations, weight results to the population, and export them — without writing SQL. An optional natural-language mode maps plain Spanish onto the same validated query layer.
 
 DuckDB (FastAPI backend) + Vue 3 frontend.
 
@@ -46,7 +46,7 @@ In production FastAPI also serves the built SPA as static files, so the whole ap
 ### Data schema (EAV, multi-year)
 
 Every data table carries `wave_id` (survey year) as part of its PK, so waves
-2021–2025 coexist without colliding.
+2016–2025 (there was no 2020 survey) coexist without colliding.
 
 ```sql
 answers               (wave_id, respondent_id, question_id, option_id, value)   -- no PK; ordered physically
@@ -63,7 +63,7 @@ The data is stored entity-attribute-value: each `(respondent, question)` pair is
 ## Design decisions
 
 ### DuckDB as an embedded, read-only file
-The dataset is fixed reference data, not transactional. An embedded columnar database removes the need for a separate DB server, makes aggregate scans over 1.1M rows fast, and is a single file (~57 MB) that isn't committed: the deploy build rebuilds it from committed inputs with `db/build_db.py`. Every connection is opened `read_only=True`; the file is never mutated at runtime, which also makes the deployment immutable and trivially reproducible.
+The dataset is fixed reference data, not transactional. An embedded columnar database removes the need for a separate DB server, makes aggregate scans over 7.8M rows fast, and is a single file (~87 MB) that isn't committed: the deploy build rebuilds it from committed inputs with `db/build_db.py`. Every connection is opened `read_only=True`; the file is never mutated at runtime, which also makes the deployment immutable and trivially reproducible.
 
 ### EAV schema
 Survey instruments are sparse and irregular — questions appear and disappear across sections, many are conditional, and answer sets differ per question. A wide one-column-per-question table would be mostly nulls and would require migrations as the instrument changes. EAV keeps the storage uniform and lets the query layer treat every question identically.

@@ -1,6 +1,6 @@
 # Arquitectura
 
-Herramienta de consultas sobre la encuesta *Así Vamos*, olas 2021–2025.
+Herramienta de consultas sobre la encuesta *Así Vamos*, olas 2016–2025 (no hubo 2020).
 
 ## Panorama
 
@@ -72,7 +72,7 @@ Las dos ausencias son deliberadas y parecen errores si no se documentan — no l
 "arregles" sin leer esto:
 
 - **Sin PRIMARY KEY.** `option_id` es NULL en las preguntas numéricas, así que no
-  puede formar parte de una PK. Además un índice ART sobre 1.1M+ renglones no
+  puede formar parte de una PK. Además un índice ART sobre 7.8M renglones no
   ayuda a los scans/agregados que hace el motor (DuckDB es columnar y poda por
   zone-maps) y engorda el archivo. La unicidad de
   `(wave_id, respondent_id, question_id)` se valida en `build_db.py`, no en el
@@ -232,7 +232,7 @@ de la pregunta consultada.
 ## Decisiones de diseño
 
 - **DuckDB embebida y de solo lectura.** Los datos son referencia fija, no
-  transaccional. Columnar → escaneos agregados rápidos sobre 1.1M filas. Es
+  transaccional. Columnar → escaneos agregados rápidos sobre 7.8M filas. Es
   **un archivo** que no se versiona: se reconstruye en el build a partir de los
   insumos versionados; cada conexión abre `read_only=True`.
 - **SQL generado con validación por allowlist, no ORM.** Las consultas se

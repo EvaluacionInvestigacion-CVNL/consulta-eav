@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A query tool over the *Así Vamos* / Consejo Nuevo León multi-year survey (waves
-2021–2025, ~15,400 respondents, 1.1M answers, 309 questions). DuckDB (embedded,
+2016–2025 with no 2020, ~108,000 people, 7.8M answers, ~2,600 questions). DuckDB (embedded,
 read-only) + FastAPI backend + Vue 3 SPA. Lets non-technical users build
 cross-tabs, weight to the population, and export CSV without writing SQL; an
 optional Gemini-backed chat mode answers in natural language via the same
@@ -80,13 +80,14 @@ DB build fails the deploy instead of shipping an app with no DB (see
 **Feature flags** (`FEATURES=a,b`, registry `KNOWN_FEATURES` in
 `backend/config.py`) are *temporary*: they hide work that's done but not yet
 delivered, and must stay trivial to remove — each use is a greppable
-`if feature("x")` / `v-if="hasFeature(…)"`, nothing else. `olas_2016_2019` makes
-`build_db.py` skip those waves; tests pass with and without each flag. See
-`docs/desarrollo.md`.
+`if feature("x")` / `v-if="hasFeature(…)"`, nothing else; tests pass with and
+without each flag. Removing one = delete it from the registry and delete its
+`if`s. See `docs/desarrollo.md`.
 
 Two more paths are gitignored on purpose and nothing in the build touches them:
-`drafts/etl<year>/` (self-contained, in-progress ETLs for waves 2016–2019 that
-only emit CSVs — those waves are **not** loaded) and
+`drafts/etl<year>/` (the self-contained ETLs that produced `data/waves/2016–2019/`;
+each has a `decisiones.md` with its bugs and comparability decisions — the
+reference when revisiting one of those waves) and
 `db/concepts/export_equivalencias.py` + `equivalencias.xlsx` (a review export of
 the concept pairs, not an input).
 
@@ -123,8 +124,9 @@ A row in `answers` holds *either* `option_id` (categorical) *or* `value`
 table: `attribute` is a friendly name (`sexo`) keyed to a `question_id`,
 `value` is an `option_id` resolved through `options`. Wave 2025 loads from
 `data/waves/2025/encuesta.duckdb` (the original single-year DB, kept read-only and never
-mutated); waves 2021–2024 load from `data/waves/<year>/*.csv` produced by a
-sibling ETL repo (`encuesta-asi-vamos-etl`).
+mutated); waves 2016–2024 load from `data/waves/<year>/*.csv` — 2021–2024
+produced by a sibling ETL repo (`encuesta-asi-vamos-etl`), 2016–2019 by the
+local ETLs in `drafts/etl<year>/`. There is no 2020 wave.
 
 `data/` is organized by pipeline stage, both levels keyed by year:
 `source/<year>/` holds the raw material the **external ETL** consumes
@@ -132,9 +134,9 @@ sibling ETL repo (`encuesta-asi-vamos-etl`).
 `waves/<year>/` holds what **`build_db.py`** consumes; `encuesta_multianual.duckdb`
 is the output. This repo never runs that ETL — the one exception is
 `db/overlays/build_option_fixes.py`, which reads the questionnaire to recover
-missing option labels. `source/2019/` exists with no matching wave (raw material
-kept, wave not loaded); `source/2025/` doesn't exist (that wave came from the
-original DB, not the ETL).
+missing option labels. `source/2016–2018/` split the raw export into
+*Percepción* and *Hogares* files; `source/2025/` doesn't exist (that wave came
+from the original DB, not the ETL).
 
 ### Backend layering
 
