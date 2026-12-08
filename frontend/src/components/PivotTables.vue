@@ -24,6 +24,10 @@ const hiddenCol = computed(() => columns.value.indexOf('id_respuesta'))
 const visibleCols = computed(() =>
   columns.value.map((_, i) => i).filter((i) => i !== hiddenCol.value),
 )
+// La primera columna (la etiqueta de cada fila) se queda fija al deslizar la
+// tabla a lo ancho: con 9 olas en la vista Año, en teléfono las últimas
+// columnas quedaban sin saber de qué fila eran. Necesita fondo opaco propio.
+const stickyFirst = 'sticky left-0 z-[1] shadow-[1px_0_0_var(--color-line)]'
 function cellAt(cells, ci) {
   const hidden = hiddenCol.value
   if (hidden >= 0 && ci === hidden + 1 && (cells[ci] ?? '') === '')
@@ -160,9 +164,10 @@ function formatCell(cell, row, ci, stat) {
         <thead>
           <tr class="bg-surface-soft">
             <th
-              v-for="ci in visibleCols"
+              v-for="(ci, k) in visibleCols"
               :key="columns[ci]"
               class="px-3 py-2 md:px-6 md:py-4 text-left text-xs font-semibold text-muted uppercase tracking-wide whitespace-nowrap"
+              :class="k === 0 && [stickyFirst, 'bg-surface-soft']"
             >
               {{ columns[ci] }}
             </th>
@@ -172,6 +177,7 @@ function formatCell(cell, row, ci, stat) {
           <tr
             v-for="({ cells, stat }, ri) in displayRows"
             :key="ri"
+            class="group"
             :class="
               isTotalRow(cells) || stat
                 ? 'bg-surface-soft border-t-2 border-line'
@@ -179,16 +185,22 @@ function formatCell(cell, row, ci, stat) {
             "
           >
             <td
-              v-for="ci in visibleCols"
+              v-for="(ci, k) in visibleCols"
               :key="ci"
               class="px-3 py-2 md:px-6 md:py-4 text-sm whitespace-nowrap"
-              :class="
+              :class="[
                 isTotalRow(cells)
                   ? 'font-bold text-ink'
                   : isNumeric(cellAt(cells, ci), ci)
                     ? 'tabular-nums text-ink-soft'
-                    : 'text-ink font-medium'
-              "
+                    : 'text-ink font-medium',
+                k === 0 && [
+                  stickyFirst,
+                  isTotalRow(cells) || stat
+                    ? 'bg-surface-soft'
+                    : 'bg-white group-hover:bg-surface-soft transition-colors',
+                ],
+              ]"
             >
               <span class="inline-flex items-center gap-1.5">
                 <span>{{
