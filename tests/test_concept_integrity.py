@@ -869,6 +869,60 @@ def test_la_vista_anio_no_publica_cero_de_una_categoria_inexistente(hechos):
     )
 
 
+def test_cada_atributo_apunta_a_un_solo_concepto(conn):
+    """Las preguntas de un mismo atributo (`respondent_attributes`) en todas las
+    olas tienen que caer en un solo concepto, o en ninguno.
+
+    El ETL de 2024 ligó `modo_transporte` a `p16` (municipio de destino, concepto
+    `c2025_p15`) en vez de `p18` (modo de transporte, `attr_modo_transporte`):
+    el filtro de 2024 filtraba por municipio y el desglose mostraba columnas
+    Abasolo, Agualeguas… Nada fallaba; sólo un atributo con dos conceptos
+    distintos delata que alguna ola apunta a la pregunta equivocada.
+
+    La excepción es un corte deliberado: si un par `exclude` liga dos de los
+    conceptos del atributo (p. ej. `tipo_consulta` 2023↔2024, que cambia de
+    base), la serie se partió a propósito."""
+    excluidos = {
+        frozenset({(r["wave_a"], r["q_a"]), (r["wave_b"], r["q_b"])})
+        for r in _rows(EQUIV)
+        if r["decision"] == "exclude"
+    }
+    filas = conn.execute(
+        """
+        SELECT ra.attribute, q.concept_id, ra.wave_id, ra.question_id
+        FROM (SELECT DISTINCT wave_id, attribute, question_id
+              FROM respondent_attributes) ra
+        JOIN questions q ON q.wave_id = ra.wave_id AND q.q_id = ra.question_id
+        WHERE q.concept_id IS NOT NULL
+        """
+    ).fetchall()
+    por_attr = defaultdict(lambda: defaultdict(list))
+    for attr, cid, w, q in filas:
+        por_attr[attr][cid].append((w, q))
+
+    def cortado_a_proposito(conceptos):
+        miembros = list(conceptos.values())
+        return all(
+            any(
+                frozenset({x, y}) in excluidos
+                for x in miembros[i]
+                for y in miembros[j]
+            )
+            for i in range(len(miembros))
+            for j in range(i + 1, len(miembros))
+        )
+
+    mezclados = {
+        a: {cid: [f"{w}/{q}" for w, q in m] for cid, m in c.items()}
+        for a, c in por_attr.items()
+        if len(c) > 1 and not cortado_a_proposito(c)
+    }
+    assert not mezclados, "atributos cuyas preguntas caen en conceptos distintos:\n" + "\n".join(
+        f"  {a}: " + "; ".join(f"{cid} ← {', '.join(sorted(m))}" for cid, m in c.items())
+        for a, c in sorted(mezclados.items())
+    )
+
+
 # ---------------------------------------------------------------------------
 # 13. Ningún concepto publica la vista Año sobre una base marginal
 # ---------------------------------------------------------------------------
