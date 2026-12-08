@@ -80,8 +80,8 @@ DB build fails the deploy instead of shipping an app with no DB (see
 **Feature flags** (`FEATURES=a,b`, registry `KNOWN_FEATURES` in
 `backend/config.py`) are *temporary*: they hide work that's done but not yet
 delivered, and must stay trivial to remove — each use is a greppable
-`if feature("x")` / `v-if="hasFeature(…)"`, nothing else; tests pass with and
-without each flag. Removing one = delete it from the registry and delete its
+`if feature("x")` / `v-if="hasFeature(…)"`, nothing else. `olas_2016_2019` makes
+`build_db.py` skip those waves when off; tests pass with and without each flag. Removing one = delete it from the registry and delete its
 `if`s. See `docs/desarrollo.md`.
 
 Two more paths are gitignored on purpose and nothing in the build touches them:

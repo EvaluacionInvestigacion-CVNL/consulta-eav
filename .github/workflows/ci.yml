@@ -24,6 +24,13 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        features: ["", "olas_2016_2019"]
+    name: backend (FEATURES=${{ matrix.features || 'ninguno' }})
+    env:
+      FEATURES: ${{ matrix.features }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

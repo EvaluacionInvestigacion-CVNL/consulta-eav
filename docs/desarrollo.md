@@ -55,6 +55,11 @@ Son temporales: esconden trabajo terminado pero no entregado. Cada uno vive en
 `KNOWN_FEATURES` (`backend/config.py`) y cada uso es un `if feature("x")` /
 `v-if="hasFeature('x')"` buscable; quitarlo es borrar las dos cosas.
 
+| Flag             | Qué esconde                                                       |
+| ---------------- | ----------------------------------------------------------------- |
+| `olas_2016_2019` | Sin él, `db/build_db.py` no carga las olas 2016–2019 (ni sus recodes) |
+| `mostrar_sql`    | El SQL de cada consulta en la UI                                  |
+
 ## Tests
 
 ```bash
@@ -76,9 +81,9 @@ Lint de Python con [ruff](https://docs.astral.sh/ruff/), sólo errores reales
 máquina limpia:
 
 - **frontend** — `npm ci`, `npm run format:check`, `npm run build`.
-- **backend** — `ruff check`, `python db/build_db.py` (la BD no se versiona) y
-  `pytest`.
-- **published** — en paralelo, sin flags (la config de producción):
+- **backend** — dos veces, con `FEATURES` vacío y con `olas_2016_2019`:
+  `ruff check`, `python db/build_db.py` (la BD no se versiona) y `pytest`.
+- **published** — en paralelo, sólo sin flags (la config de producción):
   `python db/build_db.py` y `pytest -m published`. Es el que detecta cuando un
   cambio de datos (olas, overlays, conceptos) mueve una cifra publicada; tarda
   unos minutos y es el que más retrasa el deploy.
