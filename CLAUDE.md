@@ -80,8 +80,8 @@ DB build fails the deploy instead of shipping an app with no DB (see
 **Feature flags** (`FEATURES=a,b`, registry `KNOWN_FEATURES` in
 `backend/config.py`) are *temporary*: they hide work that's done but not yet
 delivered, and must stay trivial to remove — each use is a greppable
-`if feature("x")` / `v-if="hasFeature(…)"`, nothing else. `olas_2016_2019` makes
-`build_db.py` skip those waves when off; tests pass with and without each flag. Removing one = delete it from the registry and delete its
+`if feature("x")` / `v-if="hasFeature(…)"`, nothing else; tests pass with and
+without each flag. Removing one = delete it from the registry and delete its
 `if`s. See `docs/desarrollo.md`.
 
 Two more paths are gitignored on purpose and nothing in the build touches them:
@@ -327,7 +327,7 @@ via `marked` + `dompurify`).
 `conftest.py` pins `DB_PATH` to `data/encuesta_multianual.duckdb` with an
 absolute path and adds `backend/` to `sys.path` *before* importing `main` —
 tests always run against real data, not fixtures/mocks, so collection fails
-outright if the DB hasn't been built. Suites (171 tests):
+outright if the DB hasn't been built. Suites (212 tests):
 `test_run_query.py` (query engine shapes + invariants — base-count regressions,
 sentinel handling, weighting, city collapsing, injection guards, year
 comparison), `test_endpoints.py`, `test_chat_helpers.py`, `test_ratelimit.py`,
